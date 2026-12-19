@@ -60,6 +60,7 @@ export function crearCarro(objeto: T.Object3D, altura: (z: number) => number = (
       if (abierto && !obstaculo) modo = 'entrando';
     } else if (modo === 'entrando') {
       // Si el portón empieza a cerrarse mientras cruza, frena en seco. (El obstáculo que ve el sensor puede ser
+      // el propio carro, así que no lo frena.)
       const enBoca = z > LINEA - 1.4 && z < -2;
       void obstaculo;
       const meta = pararEnPuerta ? zPuerta : COCHERA;

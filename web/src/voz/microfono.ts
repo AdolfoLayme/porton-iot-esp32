@@ -56,6 +56,7 @@ export function montarMicrofono(enviar: (orden: string) => boolean) {
   /** Orden ya entendida: PARAR se envía al instante; lo demás espera confirmación. */
   function proponer(orden: string | null, oido: string, respuesta?: string | null) {
     if (!orden) { const r = respuesta ?? `No entendí una orden en «${oido}».`; texto('transcripcion', r); hablar(r); return; }
+    // Envío directo, sin paso de confirmación.
     // La frase sale de la respuesta del ESP32 (responderVoz), no de la orden: con obstáculo dice que no puede.
     limpiar(); texto('transcripcion', `«${oido}» → ${etiqueta(orden)}`);
     if (enviar(orden)) esperarRespuesta(orden); else hablar('El portón está sin conexión.');

@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .env*
+!.env.ejemplo
 wokwi/config.h
 !wokwi/config.ejemplo.h
 .vercel/

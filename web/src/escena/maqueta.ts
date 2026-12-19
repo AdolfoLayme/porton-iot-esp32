@@ -62,6 +62,7 @@ export function crearMaqueta(escena: T.Scene) {
   }
   const dorado = new T.MeshStandardMaterial({color:'#b39753',metalness:.7,roughness:.3});
   for (let i=0;i<5;i++) caja(.49,.008,.025,2.4,.22,-1.97+i*.06,dorado);
+  // Luces del portón, en lo alto del poste
   // derecho (verde = abierto, roja parpadea = en movimiento), con un halo de luz real.
   caja(.34,.12,.34,1.65,1.96,.25,negro);
   const halos: T.PointLight[] = [];

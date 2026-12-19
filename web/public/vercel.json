@@ -1,1 +1,0 @@
-{ "crons": [{ "path": "/api/mantener", "schedule": "0 13 * * *" }] }
