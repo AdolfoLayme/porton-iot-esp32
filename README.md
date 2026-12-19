@@ -41,6 +41,8 @@ flowchart LR
   B -- historial --> F
 ```
 
+![Red del portón](docs/img/red_porton.png)
+
 Cuando alguien inicia sesión, la función de Vercel le da una llave MQTT que dura una hora y que solo sirve para su propio tema (`porton/cmd/<id>`). Con esa llave la app le habla al broker, y el ESP32 revisa cada orden con sus reglas antes de mover el servo. Las claves maestras y la conexión a la base quedan en las variables de entorno de Vercel, nunca en el navegador ni en la placa.
 
 La base de datos está en Neon (Postgres gratis). Tiene usuarios, miembros e historial, y la regla de que solo los miembros activos pueden leer el historial.
@@ -74,7 +76,7 @@ web/api/      función de Vercel; el código está en web/servidor/
 bd/           tablas de la base (esquema.sql)
 pruebas/      pruebas en C++ de las reglas del portón
 herramientas/ scripts para crear la base, cuentas de prueba y pruebas de seguridad
-docs/         imágenes del README (capturas y esquema)
+docs/         imágenes del README y la página con el diagrama de red
 ```
 
 ## Cómo correrlo
