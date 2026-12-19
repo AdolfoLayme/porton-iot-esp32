@@ -1,29 +1,27 @@
-// Prueba real de punta a punta de la seguridad (Supabase + flespi). Uso: node herramientas/probar-seguridad.mjs
+// Prueba real de punta a punta de la seguridad (funciones de Vercel + Neon + flespi).
+// Uso: PORTON_URL=https://porton-iot.vercel.app node herramientas/probar-seguridad.mjs
 // Comprueba: sin sesión no hay llave; la llave de A no publica como B ni como el portón; el portón recibe la orden
-// identificando a A por el tema; un miembro desactivado pierde su llave al instante.
+// identificando a A por el tema; un miembro desactivado pierde su llave y su sesión al instante.
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import assert from 'node:assert/strict';
-import { createClient } from '../web/node_modules/@supabase/supabase-js/dist/index.mjs';
 import mqtt from '../web/node_modules/mqtt/build/index.js';
 
-const REF = process.env.SUPABASE_REF, URL = `https://${REF}.supabase.co`, dir = `${homedir()}/.config/porton`;
+const URL = (process.env.PORTON_URL ?? 'https://porton-iot.vercel.app').replace(/\/+$/, ''), dir = `${homedir()}/.config/porton`;
 const leer = n => readFileSync(`${dir}/${n}`, 'utf8').trim();
-const claves = await (await fetch(`https://api.supabase.com/v1/projects/${REF}/api-keys?reveal=true`, { headers: { Authorization: `Bearer ${leer('supabase-token')}` } })).json();
-const anon = claves.find(k => k.name === 'anon').api_key;
 const cuentas = Object.fromEntries(leer('cuentas.txt').split('\n').map(l => l.split('\t')).map(([n, e, c]) => [n, { e, c }]));
 const tokenDispositivo = readFileSync(new globalThis.URL('../wokwi/config.h', import.meta.url), 'utf8').match(/MQTT_TOKEN = "(\w+)"/)[1];
 let ok = 0; const paso = (m) => console.log(`  ✓ ${m}`, ++ok);
 
-async function sesion(nombre) {
-  const sb = createClient(URL, anon, { auth: { persistSession: false } });
-  const { data, error } = await sb.auth.signInWithPassword({ email: cuentas[nombre].e, password: cuentas[nombre].c });
-  if (error) throw error;
-  return { sb, jwt: data.session.access_token, id: data.user.id };
-}
-const funcion = (nombre, jwt, cuerpo = {}) => fetch(`${URL}/functions/v1/${nombre}`, {
-  method: 'POST', headers: { Authorization: `Bearer ${jwt}`, apikey: anon, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo),
+const funcion = (nombre, jwt, cuerpo = {}) => fetch(`${URL}/api/${nombre}`, {
+  method: 'POST', headers: { ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}), 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo),
 });
+async function sesion(nombre) {
+  const r = await funcion('entrar', null, { email: cuentas[nombre].e, clave: cuentas[nombre].c });
+  const d = await r.json();
+  if (!r.ok) throw new Error(`${nombre} no pudo entrar: ${d.error}`);
+  return { jwt: d.token, id: d.usuario.id };
+}
 const conectar = token => new Promise((res, rej) => {
   const c = mqtt.connect('wss://mqtt.flespi.io:443', { username: token, protocolVersion: 5, reconnectPeriod: 0 });
   c.once('connect', () => res(c)); c.once('error', rej);
@@ -31,7 +29,7 @@ const conectar = token => new Promise((res, rej) => {
 const publicar = (c, t, m) => new Promise(res => c.publish(t, m, { qos: 1 }, (e) => res(e ? e.message : 'ok')));
 
 // 1. Sin sesión válida no hay llave.
-assert.equal((await funcion('llave-mqtt', anon)).status, 403); paso('sin sesión: llave negada (403)');
+assert.equal((await funcion('llave-mqtt', null)).status, 403); paso('sin sesión: llave negada (403)');
 
 // 2. Usuario A recibe su llave temporal.
 const A = await sesion('Usuario A'), B = await sesion('Usuario B'), admin = await sesion('Admin');
@@ -61,7 +59,7 @@ assert.equal((await funcion('llave-mqtt', B.jwt)).status, 403); paso('B desactiv
 await assert.rejects(conectar(llaveB.token)); paso('la llave vieja de B ya no conecta');
 assert.equal((await funcion('miembros', A.jwt, { accion: 'listar' })).status, 403); paso('un miembro común no gestiona miembros');
 await funcion('miembros', admin.jwt, { accion: 'activar', user_id: B.id });
-assert.equal((await funcion('llave-mqtt', B.jwt)).status, 200); paso('B reactivado: vuelve a recibir llave');
+assert.equal((await funcion('llave-mqtt', (await sesion('Usuario B')).jwt)).status, 200); paso('B reactivado: entra de nuevo y recibe llave');
 
 cA.end(true); porton.end(true);
 console.log(`\n${ok}/12 pruebas de seguridad OK`);
