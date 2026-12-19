@@ -32,15 +32,6 @@ Hicimos una casa en 3D con Three.js donde el portón se mueve igual que el de la
 
 ## Cómo está armado
 
-```mermaid
-flowchart LR
-  A[App web<br/>botones · voz · 3D] -- inicia sesión y pide llave --> F{{Función en Vercel}}
-  F --- S[(Neon<br/>Postgres)]
-  A -- WSS --> B[[flespi<br/>broker MQTT]]
-  B <-- MQTTS --> E[ESP32]
-  B -- historial --> F
-```
-
 ![Red del portón](docs/img/red_porton.png)
 
 Cuando alguien inicia sesión, la función de Vercel le da una llave MQTT que dura una hora y que solo sirve para su propio tema (`porton/cmd/<id>`). Con esa llave la app le habla al broker, y el ESP32 revisa cada orden con sus reglas antes de mover el servo. Las claves maestras y la conexión a la base quedan en las variables de entorno de Vercel, nunca en el navegador ni en la placa.
