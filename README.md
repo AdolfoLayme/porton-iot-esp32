@@ -45,6 +45,14 @@ Cuando alguien inicia sesión, la función de Vercel le da una llave MQTT que du
 
 La base de datos está en Neon (Postgres gratis). Tiene usuarios, miembros e historial, y la regla de que solo los miembros activos pueden leer el historial.
 
+## Esquema
+
+Este es el circuito completo armado en Wokwi. Se puede abrir y correr la simulación aquí: **[wokwi.com/projects/477415305503106049](https://wokwi.com/projects/477415305503106049)**.
+
+![Esquema del circuito en Wokwi](docs/img/esquema_wokwi.png)
+
+En la simulación el sensor es un HC-SR04 y los LEDs llevan su resistencia. En la maqueta usamos un RCWL-9610A, que es compatible y funciona a 3V3.
+
 ## Hardware
 
 | Componente | Pin ESP32 | Nota |
@@ -66,7 +74,7 @@ web/api/      función de Vercel; el código está en web/servidor/
 bd/           tablas de la base (esquema.sql)
 pruebas/      pruebas en C++ de las reglas del portón
 herramientas/ scripts para crear la base, cuentas de prueba y pruebas de seguridad
-docs/         imágenes del README
+docs/         imágenes del README (capturas y esquema)
 ```
 
 ## Cómo correrlo
