@@ -4,7 +4,7 @@ import { CLAVE, IDS, pedir, prepararBase, prepararEntorno, simularRed } from './
 
 beforeEach(async () => { prepararEntorno(); simularRed(); await prepararBase(); });
 
-test('entra con la misma contraseña de Supabase (hash bcrypt $2a$ copiado)', async () => {
+test('entra con una contraseña guardada como hash bcrypt $2a$', async () => {
   const r = await pedir('entrar', { email: 'ana@porton.test', clave: CLAVE });
   expect(r.estado).toBe(200);
   expect(r.datos.usuario).toEqual({ id: IDS.ana, nombre: 'Ana', rol: 'miembro' });

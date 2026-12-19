@@ -24,7 +24,7 @@ export const obtenerBd = (): Bd => actual ??= bdNeon(requerido('DATABASE_URL'));
 export const usarBd = (bd: Bd | null) => { actual = bd; };
 
 /**
- * Lectura con las mismas reglas que en Supabase: rol porton_lector (sin permisos de escritura) y RLS,
+ * Lectura con el rol porton_lector (sin permisos de escritura) y RLS,
  * con el usuario de la sesión en porton.usuario.
  */
 export async function leerComo(bd: Bd, usuario: string, texto: string, params: unknown[] = []): Promise<Fila[]> {

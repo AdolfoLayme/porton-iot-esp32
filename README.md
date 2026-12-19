@@ -1,137 +1,117 @@
 # Portón IoT con ESP32
 
-Control de un portón batiente desde el celular, por voz o con botones físicos. Las reglas de seguridad corren en el propio ESP32, y el celular habla con la placa por MQTT cifrado. Proyecto del curso de Internet de las Cosas (UNAJMA, 2026).
+Proyecto del curso de Internet de las Cosas (UNAJMA, 2026). Es un portón batiente a escala que se abre y se cierra desde el celular, por voz o con tres botones en la fachada. La placa es un ESP32 y se comunica con la app por MQTT.
 
 [![Demo](https://img.shields.io/badge/demo-porton--iot.vercel.app-0f766e)](https://porton-iot.vercel.app)
+[![Casa 3D](https://img.shields.io/badge/casa%203D-ver%20en%20vivo-a35f00)](https://porton-iot.vercel.app/casa.html)
 [![Wokwi](https://img.shields.io/badge/simulación-Wokwi-6d28d9)](https://wokwi.com/projects/477415305503106049)
 ![ESP32](https://img.shields.io/badge/ESP32-Arduino-e7352c)
 ![TypeScript](https://img.shields.io/badge/web-TypeScript%20%2B%20Vite-3178c6)
-![Pruebas](https://img.shields.io/badge/pruebas-12%20reglas%20%C2%B7%2092%20web-15803d)
 
 <p align="center">
   <img src="docs/img/app_movil.png" alt="App en el celular" height="420">
   &nbsp;&nbsp;
-  <img src="docs/img/app_escritorio.png" alt="Panel en escritorio con la casa en 3D" height="420">
+  <img src="docs/img/app_escritorio.png" alt="Panel en escritorio" height="420">
 </p>
+
+## Casa en 3D
+
+Hicimos una casa en 3D con Three.js donde el portón se mueve igual que el de la maqueta, porque escucha los mismos mensajes MQTT. Cuando hay algo en el sensor, el auto se queda esperando en la entrada. Se puede ver sin iniciar sesión en **[porton-iot.vercel.app/casa.html](https://porton-iot.vercel.app/casa.html)**.
+
+![Casa 3D con el portón](docs/img/casa_3d.jpg)
 
 ## Qué hace
 
-- **Abrir, cerrar, parar o llevar el portón a un porcentaje** desde la app (PWA), por voz en español o con los 3 botones de la fachada.
-- **Solo entran usuarios invitados.** Cada sesión recibe una llave MQTT propia que vence a la hora y solo puede escribir en su tema.
-- **Dos personas a la vez:** quien empezó el movimiento tiene el turno hasta que termine; la otra recibe "ocupado". PARAR gana siempre.
-- **Sensor de obstáculo:** si hay algo en el paso, el portón no cierra (umbral configurable, 4 cm en la maqueta).
-- **Estado en vivo** en la app, la pantalla LCD y los LEDs; vista 3D de la casa con el portón sincronizado.
-- **Historial** de cada orden con usuario, resultado y motivo.
+- Abre, cierra, para o deja el portón en un porcentaje (por ejemplo, a la mitad).
+- Se maneja desde la app, con frases en español o con los botones físicos.
+- Solo entran las personas que el administrador invita. No hay registro abierto.
+- Si dos personas mandan órdenes a la vez, la primera tiene el turno hasta que el portón termina de moverse. PARAR funciona siempre.
+- Si el sensor ultrasónico detecta algo en el paso, el portón no cierra.
+- El estado se ve en la app, en la pantalla LCD y en los LEDs.
+- Cada orden queda en un historial con quién la mandó y qué pasó.
 
-## Arquitectura
+## Cómo está armado
 
 ```mermaid
 flowchart LR
-  subgraph Cliente
-    A[App PWA<br/>táctil · voz · 3D]
-  end
-  subgraph Nube
-    F{{Función de Vercel<br/>login · llave-mqtt · historial}}
-    S[(Neon<br/>Postgres · RLS)]
-    B[[flespi<br/>broker MQTT]]
-  end
-  subgraph Casa
-    E[ESP32 DevKitC<br/>reglas · servo · sensor]
-  end
-  A -- login por invitación · pide llave --> F
-  F --- S
-  F -- token con ACL y TTL 1 h --> A
-  A -- WSS 443 --> B
-  B <-- MQTTS 8883 + TLS --> E
-  B -- webhook del historial --> F
+  A[App web<br/>botones · voz · 3D] -- inicia sesión y pide llave --> F{{Función en Vercel}}
+  F --- S[(Neon<br/>Postgres)]
+  A -- WSS --> B[[flespi<br/>broker MQTT]]
+  B <-- MQTTS --> E[ESP32]
+  B -- historial --> F
 ```
 
-1. El usuario inicia sesión (solo cuentas creadas por el admin) y pide una llave a `/api/llave-mqtt`.
-2. La función crea en flespi un token que vence en 1 hora y solo permite publicar en `porton/cmd/<user_id>`.
-3. La app manda la orden; el ESP32 la evalúa con sus reglas, mueve el servo y publica `estado`, `evento` y `online`.
+Cuando alguien inicia sesión, la función de Vercel le da una llave MQTT que dura una hora y que solo sirve para su propio tema (`porton/cmd/<id>`). Con esa llave la app le habla al broker, y el ESP32 revisa cada orden con sus reglas antes de mover el servo. Las claves maestras y la conexión a la base quedan en las variables de entorno de Vercel, nunca en el navegador ni en la placa.
 
-Las claves maestras (flespi y la cadena de conexión de Neon) nunca llegan al navegador ni a la placa: viven como variables de entorno de Vercel. La app no habla con la base: todo pasa por la función.
-
-El backend estaba en Supabase y se pasó a Neon porque el plan gratis de Supabase pausa los proyectos inactivos; Neon no ([guía de migración](docs/migracion-neon.md)).
+La base de datos está en Neon (Postgres gratis). Tiene usuarios, miembros e historial, y la regla de que solo los miembros activos pueden leer el historial.
 
 ## Hardware
 
 | Componente | Pin ESP32 | Nota |
 |---|---|---|
-| Servo SG90 (180°) | GPIO 18 | Alimentación aparte (power bank), GND común |
-| Sensor ultrasónico RCWL-9610A (compatible HC-SR04) | TRIG 5 · ECHO 19 | Va a 3V3, ECHO directo sin divisor |
-| Botones Abrir · Cerrar · Parar | 32 · 33 · 25 | `INPUT_PULLUP`, antirrebote por software |
+| Servo SG90 | GPIO 18 | Con power bank aparte y GND común |
+| Sensor ultrasónico RCWL-9610A | TRIG 5 · ECHO 19 | A 3V3, sin divisor |
+| Botones Abrir · Cerrar · Parar | 32 · 33 · 25 | `INPUT_PULLUP` |
 | LED verde · rojo | 27 · 26 | |
-| LCD 1602 I2C | SDA 21 · SCL 22 | Dirección 0x27; la placa sigue funcionando si la LCD no responde |
+| LCD 1602 I2C | SDA 21 · SCL 22 | Dirección 0x27 |
 
-Placa: **ESP32-DevKitC V4 de 38 pines**, el mismo modelo de la simulación (`wokwi/diagram.json`).
+Usamos un ESP32-DevKitC V4 de 38 pines, el mismo de la simulación en Wokwi (`wokwi/diagram.json`).
 
-## Estructura
+## Carpetas
 
 ```
-wokwi/        firmware: sketch.ino, reglas (porton_reglas.h), periféricos (fisica.h), red y MQTT (red_firmware.h)
-web/          app PWA (Vite + TypeScript), voz, escena 3D con Three.js (casa.html, demo.html)
-web/api/      la función de Vercel; su lógica está en web/servidor/ (login, llave-mqtt, miembros, historial, registrar, voz)
-bd/           esquema de la base en Neon (Postgres) con RLS
-supabase/     backend anterior; se borra cuando termine la migración (docs/migracion-neon.md)
-pruebas/      pruebas en C++ de las reglas del portón, se corren en el PC
-herramientas/ scripts: tokens del dispositivo, cuentas de prueba, pruebas de seguridad y migración a Neon
-docs/         guía de la maqueta, investigación de voz y migración a Neon
+wokwi/        firmware del ESP32 (sketch.ino y sus .h)
+web/          app web, voz y escenas 3D (casa.html, demo.html)
+web/api/      función de Vercel; el código está en web/servidor/
+bd/           tablas de la base (esquema.sql)
+pruebas/      pruebas en C++ de las reglas del portón
+herramientas/ scripts para crear la base, cuentas de prueba y pruebas de seguridad
+docs/         imágenes del README
 ```
 
-## Puesta en marcha
+## Cómo correrlo
 
-### Firmware
+Firmware:
 
 ```bash
-cp wokwi/config.ejemplo.h wokwi/config.h   # WiFi, tema MQTT y token del dispositivo
+cp wokwi/config.ejemplo.h wokwi/config.h   # aquí van el WiFi y el token del dispositivo
 mkdir sketch && cp wokwi/*.h wokwi/sketch.ino sketch/
 arduino-cli compile --fqbn esp32:esp32:esp32 sketch
 arduino-cli upload  --fqbn esp32:esp32:esp32:UploadSpeed=115200 -p /dev/ttyUSB0 sketch
 ```
 
-Carga a 115200 baudios y con el positivo del servo desconectado; a velocidades más altas la carga se corta.
+Hay que cargarlo a 115200 y con el servo desconectado, si no la carga se corta.
 
-### Web
+Web:
 
 ```bash
-cp web/.env.ejemplo web/.env.local   # en local, VITE_API_URL puede apuntar a porton-iot.vercel.app
+cp web/.env.ejemplo web/.env.local
 pnpm -C web install
 pnpm -C web dev
 ```
 
-### Backend
-
-La web y la función se publican juntas en Vercel desde `web/`. Las variables (`DATABASE_URL`, `SESION_SECRETO`, `FLESPI_MASTER`, `SECRETO_DISPOSITIVO`, `GEMINI_API_KEY`) están explicadas en `web/.env.ejemplo` y van en Vercel → Settings → Environment Variables.
+Para publicar, la web y la función van juntas a Vercel desde `web/`. Las variables que necesita están en `web/.env.ejemplo`. La base se crea una sola vez con:
 
 ```bash
-DATABASE_URL='postgresql://...' node herramientas/migrar/crear-esquema.mjs   # una sola vez: tablas y reglas en Neon
-DATABASE_URL='postgresql://...' node herramientas/sembrar.mjs                # cuentas de prueba (opcional)
-cd web && vercel deploy --prod
+DATABASE_URL='postgresql://...' node herramientas/crear-esquema.mjs
 ```
-
-El webhook de flespi que guarda el historial llama a `https://porton-iot.vercel.app/api/registrar` con el encabezado `x-secreto-dispositivo`.
 
 ## Pruebas
 
 ```bash
-bash pruebas/correr.sh    # 12/12 reglas: turnos, PARAR, obstáculo, inversión, órdenes repetidas
-pnpm -C web test          # 92 pruebas: app, función de Vercel con Postgres en memoria (PGlite) y copia de datos
+bash pruebas/correr.sh    # reglas del portón: turnos, PARAR, obstáculo
+pnpm -C web test          # app y función de Vercel
 ```
 
-## Decisiones técnicas
+## Algunas decisiones
 
-- **Las reglas viven en la placa, no en la app.** Así un cliente modificado no puede saltarse el sensor ni el turno.
-- **flespi como broker:** MQTT con TLS y ACL por token sin mantener servidor propio. Se midió 216 ms de ida y vuelta desde Perú; no justificaba migrar.
-- **Llaves de 1 hora con ACL por usuario** en vez de una clave compartida: revocar a alguien es dejar de emitirle llaves.
-- **Neon + una función de Vercel en vez de Supabase:** Neon no pausa proyectos gratis por inactividad, es el mismo Postgres (mismas tablas, ids y RLS) y la función vive junto a la web. Las contraseñas se guardan con el mismo hash bcrypt, así que nadie tiene que cambiarla.
-- **Doble candado en la base:** la función lee el historial con el rol `porton_lector` (sin permisos de escritura) y RLS, igual que antes con Supabase; desactivar a alguien corta sus llaves y anula sus sesiones.
-- **El sensor exige 3 lecturas válidas seguidas** para declarar obstáculo; descarta ecos menores a 120 µs (zona ciega de 2 cm).
+- Las reglas están en la placa y no en la app, para que nadie pueda saltarse el sensor con una app modificada.
+- Usamos flespi como broker porque da MQTT con TLS y permisos por token sin tener un servidor propio. Desde Perú responde en unos 216 ms.
+- Cada usuario tiene su propia llave de una hora. Para quitarle el acceso a alguien basta con desactivarlo: se borran sus llaves y se cierran sus sesiones.
+- El sensor necesita 3 lecturas seguidas para marcar obstáculo, así no se activa con un eco suelto.
 
 ## Autores
 
-Trabajo en grupo del curso de Internet de las Cosas, Escuela de Ingeniería de Sistemas, Universidad Nacional José María Arguedas (Andahuaylas, Perú).
+Trabajo en grupo del curso de Internet de las Cosas, Escuela Profesional de Ingeniería de Sistemas, Universidad Nacional José María Arguedas (Andahuaylas, Perú).
 
-## Licencias de terceros
-
-El modelo 3D del auto es "Range Rover" de IvOfficial ([Poly Pizza](https://poly.pizza/m/8zk4o6nALW)), licencia [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/). Los demás modelos y texturas son CC0.
+El modelo 3D del auto es "Range Rover" de IvOfficial ([Poly Pizza](https://poly.pizza/m/8zk4o6nALW)), con licencia [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/).

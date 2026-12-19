@@ -1,6 +1,6 @@
 // Vegetación real.
 // - Setos: miles de hojas reales (ambientCG LeafSet024, CC0) instanciadas sobre la forma del seto, con un
-//   núcleo de follaje oscuro debajo, como se hace en motores de juego (la técnica del acuario de referencia).
+//   núcleo de follaje oscuro debajo.
 // - Macetas: plantas reales de Poly Haven (potted_plant_01/02, CC0) en lugar de las esferas.
 // - La maceta que tapaba la entrada de la cochera se quita (también su base de ladrillo).
 import * as T from 'three';

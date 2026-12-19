@@ -1,11 +1,11 @@
 -- Portón IoT en Neon (Postgres 16 o más nuevo): cuentas por invitación, miembros e historial.
--- Se corre una sola vez: node herramientas/migrar/crear-esquema.mjs (o pegándolo en el SQL Editor de Neon).
+-- Se corre una sola vez: node herramientas/crear-esquema.mjs (o pegándolo en el SQL Editor de Neon).
 -- La app nunca habla con la base: solo las funciones de Vercel, con DATABASE_URL (secreto del servidor).
--- Mismas reglas que en Supabase: nadie se registra solo, solo miembros activos leen el historial
+-- Reglas: nadie se registra solo, solo miembros activos leen el historial
 -- y solo el servidor escribe. Las lecturas de la app pasan por el rol porton_lector con RLS.
 
--- Cuentas. Los ids son los mismos de Supabase (los temas MQTT porton/cmd/<id> dependen de ellos).
--- clave_hash es bcrypt: se copian los hashes de Supabase, así nadie cambia su contraseña.
+-- Cuentas. Los temas MQTT porton/cmd/<id> usan estos ids.
+-- clave_hash es bcrypt.
 create table public.usuarios (
   id uuid primary key default gen_random_uuid(),
   email text not null check (email = lower(email) and char_length(email) between 3 and 254),
@@ -34,7 +34,7 @@ create table public.historial (
 );
 create index historial_ts on public.historial (ts desc);
 
--- Intentos fallidos de entrada: 5 en 15 minutos bloquean ese correo un rato (Supabase lo hacía por su cuenta).
+-- Intentos fallidos de entrada: 5 en 15 minutos bloquean ese correo un rato.
 create table public.intentos_entrada (
   email text not null,
   ts timestamptz not null default now()
@@ -47,7 +47,7 @@ alter table public.historial enable row level security;
 alter table public.intentos_entrada enable row level security;
 
 -- Quién consulta: la función lo fija en cada transacción con set_config('porton.usuario', <id>, true).
--- Reemplaza a auth.uid() de Supabase.
+-- Id del usuario de la sesión actual.
 create function public.usuario_actual() returns uuid
 language sql stable set search_path = '' as $$
   select nullif(current_setting('porton.usuario', true), '')::uuid;

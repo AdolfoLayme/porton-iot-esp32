@@ -32,7 +32,7 @@ export function filaEvento(quien: string, orden: string, resultado: string, _mot
   return li;
 }
 
-/** Reemplaza la lista por lo guardado en Supabase (lo que el ESP32 reportó, de cualquier sesión). */
+/** Reemplaza la lista por lo guardado en la base (lo que el ESP32 reportó, de cualquier sesión). */
 export async function cargarHistorial(nombre: (id: string) => string): Promise<void> {
   const lista = elemento<HTMLOListElement>('eventos');
   try {

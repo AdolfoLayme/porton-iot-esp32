@@ -15,7 +15,7 @@ const API = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace
 export const renovarAntesDe = (vence: number, margenMs: number, ahora = Date.now()) => Math.max(0, vence - margenMs - ahora);
 
 // La sesión (30 días, se alarga sola) y la llave MQTT (1 h) se guardan para reabrir la app sin escribir la clave
-// ni pasar por la función (06-dic: ~1–2 s menos al entrar). Misma confianza que tenía la sesión de Supabase.
+// ni pasar por la función (06-dic: ~1–2 s menos al entrar).
 const SESION = 'porton-sesion', LLAVE = 'porton-llave';
 const borrar = (...claves: string[]) => { try { claves.forEach(c => localStorage.removeItem(c)); } catch { /* Almacenamiento opcional. */ } };
 const guardar = (clave: string, valor: unknown) => { try { localStorage.setItem(clave, JSON.stringify(valor)); } catch { /* Almacenamiento opcional. */ } };

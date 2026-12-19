@@ -25,7 +25,7 @@ export function bdDe(pg: PGlite): Bd {
   };
 }
 
-/** Base nueva con Admin, Ana (miembro) y Beto (desactivado). Los hashes son $2a$ como los que guarda Supabase. */
+/** Base nueva con Admin, Ana (miembro) y Beto (desactivado). Los hashes son bcrypt $2a$. */
 export async function prepararBase(): Promise<PGlite> {
   const pg = new PGlite();
   await pg.exec(ESQUEMA);

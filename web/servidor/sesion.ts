@@ -1,4 +1,4 @@
-// Sesiones propias (reemplazan a Supabase Auth): token firmado con HMAC-SHA256 (formato JWT HS256).
+// Sesiones: token firmado con HMAC-SHA256 (formato JWT HS256).
 // El token solo dice quién es; en cada pedido se vuelve a mirar en la base si sigue siendo miembro activo.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Bd } from './bd.js';

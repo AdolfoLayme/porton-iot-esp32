@@ -1,4 +1,4 @@
-// Portón IoT: misma lógica en Wokwi y maqueta. Firmware anterior en legacy_desactivado.h.
+// Portón IoT: misma lógica en Wokwi y en la maqueta.
 #include "config.h"
 #include "porton_reglas.h"
 #include "red_firmware.h"
