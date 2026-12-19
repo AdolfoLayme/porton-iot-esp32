@@ -138,7 +138,6 @@ export function montarCasa(lienzo: HTMLCanvasElement): EscenaCasa {
         lienzo.dispatchEvent(new CustomEvent<number>('casa:entorno', { detail: Math.max(2, fraccion * 19) }));
       }
     }
-    // mascota?.actualizar(dt, enLinea && !!estado?.obstaculo);
     mecanica?.actualizar();
     controles.update();
     if (!document.hidden) render.render(escena, camara);
@@ -170,7 +169,6 @@ export function montarCasa(lienzo: HTMLCanvasElement): EscenaCasa {
     }
     clima = crearClima(escena, sol, ambiente, materiales);
 
-    // const sensor = modelo.getObjectByName('sensor'); ... cono.position.set(centro.x, centro.y, centro.z - 1.55);
     if (hoja) seguridad = crearSeguridad(escena, modelo, hoja);
     if (seguridad) carro?.fijarPuerta(seguridad.paso.punto.z);
     realismo = aplicarRealismo(escena, modelo, render.capabilities.getMaxAnisotropy(), materiales);

@@ -52,7 +52,7 @@ flowchart LR
 
 Las claves maestras (flespi y la cadena de conexión de Neon) nunca llegan al navegador ni a la placa: viven como variables de entorno de Vercel. La app no habla con la base: todo pasa por la función.
 
-El backend estaba en Supabase y se pasó a Neon porque el plan gratis de Supabase pausa los proyectos inactivos; Neon no ([comparación con fuentes](docs/migracion-comparativa.md), [guía de migración](docs/migracion-neon.md)).
+El backend estaba en Supabase y se pasó a Neon porque el plan gratis de Supabase pausa los proyectos inactivos; Neon no ([guía de migración](docs/migracion-neon.md)).
 
 ## Hardware
 
@@ -131,3 +131,7 @@ pnpm -C web test          # 92 pruebas: app, función de Vercel con Postgres en 
 ## Autores
 
 Trabajo en grupo del curso de Internet de las Cosas, Escuela de Ingeniería de Sistemas, Universidad Nacional José María Arguedas (Andahuaylas, Perú).
+
+## Licencias de terceros
+
+El modelo 3D del auto es "Range Rover" de IvOfficial ([Poly Pizza](https://poly.pizza/m/8zk4o6nALW)), licencia [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/). Los demás modelos y texturas son CC0.

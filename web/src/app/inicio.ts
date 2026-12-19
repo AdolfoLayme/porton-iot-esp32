@@ -42,7 +42,6 @@ function pintar(): void {
   document.querySelectorAll<HTMLButtonElement>('[data-orden],#aplicar').forEach(b => {b.disabled = !disponible;});
   elemento<HTMLInputElement>('apertura').disabled = !disponible;
   // CSS (transform-box: view-box, origen en la bisagra 120,210): 100 % = 90°.
-  // elemento('hoja').style.transform = `rotate(${-((estado?.pos ?? 0) * .9)}deg)`;
   moverHoja(estado?.pos ?? 0);
   baliza(!!estado && online && estado.pos !== estado.objetivo);
   const habia = elemento('obst').getAttribute('opacity') === '1';

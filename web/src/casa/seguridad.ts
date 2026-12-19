@@ -44,7 +44,7 @@ export function crearSeguridad(escena: T.Scene, modelo: T.Object3D, hoja: T.Obje
   haz.position.set(x + haciaBisagra * (0.08 + largo / 2), ALTURA_SENSOR + 0.05, z); grupo.add(haz);
 
   return {
-    /** Punto del haz en medio del paso (para la mascota) y lado del patio. */
+    /** Punto del haz en medio del paso y lado del patio. */
     paso: { punto: new T.Vector3((x + xBisagra) / 2, 0, z), lado, haciaBisagra, sensorX: x, bisagraX: xBisagra },
     actualizar(e: EstadoPorton | null, online: boolean) {
       hazMaterial.color.set(e?.obstaculo ? '#ff3b30' : '#2fd0f0');
